@@ -108,6 +108,20 @@
     return nativePlay.call(this);
   };
 
+  // ================= Реклама между треками =================
+  // Список роликов сайт запрашивает отдельно от музыки. Если запрос не удался, он сразу включает следующий трек.
+  // Управляется галочкой «Скрыть рекламу и лишние блоки».
+  const isAdRequest = (url) => look.tidy && /^(https:)?\/\/[\w.-]+\.soundcloud\.com\/audio-ads([/?]|$)/.test(String(url));
+  const nativeOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+    return nativeOpen.call(this, method, isAdRequest(url) ? 'blob:null/moon' : url, ...rest);
+  };
+  const nativeFetch = window.fetch;
+  window.fetch = function (input, init) {
+    if (isAdRequest(input instanceof Request ? input.url : input)) return Promise.reject(new TypeError('Failed to fetch'));
+    return nativeFetch.call(this, input, init);
+  };
+
   // ================= Плеер сайта =================
   const pathOf = (href) => { try { return new URL(href, location.origin).pathname.replace(/\/$/, ''); } catch { return ''; } };
   function player() {
